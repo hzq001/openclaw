@@ -1524,6 +1524,7 @@ Notes:
 - If you use allowlists, add `web_search`/`web_fetch` or `group:web`.
 - `web_fetch` is enabled by default (unless explicitly disabled).
 - Daemons read env vars from `~/.openclaw/.env` (or the service environment).
+- On systems using Clash/Mihomo `enhanced-mode: fake-ip`, public hostnames may resolve to the RFC2544 benchmark range (`198.18.0.0/16`). OpenClaw `v2026.3.13-1` and later allow that range for `web_fetch` / `web_search` strict public-web checks without enabling private-network access. If you still see `Blocked: resolves to private/internal/special-use IP address`, restart the Gateway after upgrading so the new build is actually loaded.
 
 Docs: [Web tools](/tools/web).
 

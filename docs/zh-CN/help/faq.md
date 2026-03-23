@@ -1290,6 +1290,7 @@ Gateway 网关监视配置文件并支持热重载：
 - 如果你使用允许列表，添加 `web_search`/`web_fetch` 或 `group:web`。
 - `web_fetch` 默认启用（除非明确禁用）。
 - 守护进程从 `~/.openclaw/.env`（或服务环境）读取环境变量。
+- 如果系统使用 Clash/Mihomo 的 `enhanced-mode: fake-ip`，公网域名可能会被解析到 RFC2544 benchmark 地址段 `198.18.0.0/16`。OpenClaw `v2026.3.13-1` 及之后版本会在 `web_fetch` / `web_search` 的严格公网检查里允许这个地址段，同时不会放开私网访问。如果你升级后仍看到 `Blocked: resolves to private/internal/special-use IP address`，先重启 Gateway，确认已经加载到新构建。
 
 文档：[Web 工具](/tools/web)。
 
