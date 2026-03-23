@@ -96,10 +96,7 @@ export async function withStrictWebToolsEndpoint<T>(
   return await withWebToolsNetworkGuard(
     {
       ...params,
-      policy: {
-        ...WEB_TOOLS_STRICT_SSRF_POLICY,
-        ...params.policy,
-      },
+      policy: WEB_TOOLS_STRICT_SSRF_POLICY,
     },
     run,
   );
