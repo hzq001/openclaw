@@ -12,6 +12,10 @@ const WEB_TOOLS_TRUSTED_NETWORK_SSRF_POLICY: SsrFPolicy = {
   allowRfc2544BenchmarkRange: true,
 };
 
+const WEB_TOOLS_STRICT_SSRF_POLICY: SsrFPolicy = {
+  allowRfc2544BenchmarkRange: true,
+};
+
 type WebToolGuardedFetchOptions = Omit<
   GuardedFetchOptions,
   "mode" | "proxy" | "dangerouslyAllowEnvProxyWithoutPinnedDns"
@@ -38,8 +42,18 @@ export async function fetchWithWebToolsNetworkGuard(
   params: WebToolGuardedFetchOptions,
 ): Promise<GuardedFetchResult> {
   const { timeoutSeconds, useEnvProxy, ...rest } = params;
+  const policy = useEnvProxy
+    ? {
+        ...WEB_TOOLS_TRUSTED_NETWORK_SSRF_POLICY,
+        ...rest.policy,
+      }
+    : {
+        ...WEB_TOOLS_STRICT_SSRF_POLICY,
+        ...rest.policy,
+      };
   const resolved = {
     ...rest,
+    policy,
     timeoutMs: resolveTimeoutMs({ timeoutMs: rest.timeoutMs, timeoutSeconds }),
   };
   return fetchWithSsrFGuard(
@@ -79,5 +93,14 @@ export async function withStrictWebToolsEndpoint<T>(
   params: WebToolEndpointFetchOptions,
   run: (result: { response: Response; finalUrl: string }) => Promise<T>,
 ): Promise<T> {
-  return await withWebToolsNetworkGuard(params, run);
+  return await withWebToolsNetworkGuard(
+    {
+      ...params,
+      policy: {
+        ...WEB_TOOLS_STRICT_SSRF_POLICY,
+        ...params.policy,
+      },
+    },
+    run,
+  );
 }

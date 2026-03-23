@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchWithSsrFGuard, GUARDED_FETCH_MODE } from "../../infra/net/fetch-guard.js";
-import { withStrictWebToolsEndpoint, withTrustedWebToolsEndpoint } from "./web-guarded-fetch.js";
+import {
+  fetchWithWebToolsNetworkGuard,
+  withStrictWebToolsEndpoint,
+  withTrustedWebToolsEndpoint,
+} from "./web-guarded-fetch.js";
 
 vi.mock("../../infra/net/fetch-guard.js", () => {
   const GUARDED_FETCH_MODE = {
@@ -47,7 +51,32 @@ describe("web-guarded-fetch", () => {
     );
   });
 
-  it("keeps strict endpoint policy unchanged", async () => {
+  it("passes benchmark-range SSRF policy to strict web fetch calls", async () => {
+    vi.mocked(fetchWithSsrFGuard).mockResolvedValue({
+      response: new Response("ok", { status: 200 }),
+      finalUrl: "https://example.com",
+      release: async () => {},
+    });
+
+    await fetchWithWebToolsNetworkGuard({ url: "https://example.com" });
+
+    expect(fetchWithSsrFGuard).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: "https://example.com",
+        policy: expect.objectContaining({
+          allowRfc2544BenchmarkRange: true,
+        }),
+      }),
+    );
+    const call = vi.mocked(fetchWithSsrFGuard).mock.calls[0]?.[0];
+    expect(call?.policy).not.toMatchObject({
+      dangerouslyAllowPrivateNetwork: true,
+      allowPrivateNetwork: true,
+    });
+    expect(call?.mode).toBe(GUARDED_FETCH_MODE.STRICT);
+  });
+
+  it("keeps strict helper endpoint policy aligned", async () => {
     vi.mocked(fetchWithSsrFGuard).mockResolvedValue({
       response: new Response("ok", { status: 200 }),
       finalUrl: "https://example.com",
@@ -56,13 +85,10 @@ describe("web-guarded-fetch", () => {
 
     await withStrictWebToolsEndpoint({ url: "https://example.com" }, async () => undefined);
 
-    expect(fetchWithSsrFGuard).toHaveBeenCalledWith(
-      expect.objectContaining({
-        url: "https://example.com",
-      }),
-    );
     const call = vi.mocked(fetchWithSsrFGuard).mock.calls[0]?.[0];
-    expect(call?.policy).toBeUndefined();
+    expect(call?.policy).toMatchObject({
+      allowRfc2544BenchmarkRange: true,
+    });
     expect(call?.mode).toBe(GUARDED_FETCH_MODE.STRICT);
   });
 });
